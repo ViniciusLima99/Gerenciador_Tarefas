@@ -1,29 +1,65 @@
-﻿@model IEnumerable<gerenciadorTarefas.Models.Tarefas>
+@model IEnumerable<gerenciadorTarefas.Models.Tarefas>
+@{
+    ViewData["Title"] = "Tarefas";
+    var filtro = (string)ViewBag.Filtro;
+    var hoje = DateTime.Today;
+    var filtros = new[] { ("pendentes", "Pendentes"), ("concluidas", "Concluídas"), ("todas", "Todas") };
+}
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Titulo</th>
-            <th>Descrição</th>
-            <th>Data de Criação</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var tarefa in Model ?? Enumerable.Empty<Tarefas>())
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h2 class="h4 mb-0">Tarefas</h2>
+    <a asp-action="Criar" class="btn btn-primary">Nova tarefa</a>
+</div>
+
+@if (TempData["Mensagem"] is string mensagem)
+{
+    <div class="alert alert-success py-2">@mensagem</div>
+}
+
+<ul class="nav nav-pills mb-3">
+    @foreach (var (valor, nome) in filtros)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(filtro == valor ? "active" : "")" asp-action="Index" asp-route-filtro="@valor">@nome</a>
+        </li>
+    }
+</ul>
+
+@if (!Model.Any())
+{
+    <p class="text-muted">Nenhuma tarefa aqui.</p>
+}
+else
+{
+    <div class="list-group shadow-sm">
+        @foreach (var tarefa in Model)
         {
-            <tr>
-                <td>@tarefa.Id</td>
-                <td>@tarefa.Titulo</td>
-                <td>@tarefa.Descricao</td>
-                <td>@tarefa.DataConclusao.ToShortDateString()</td>
-                <td>
-                    <a href="@Url.Action("Editar", new { id = tarefa.Id })">Editar</a> |
-                    <a href="@Url.Action("Excluir", new { id = tarefa.Id })" onclick="return confirm('Tem certeza que deseja excluir?')">Excluir</a>
-                </td>
-            </tr>
+            <div class="list-group-item d-flex align-items-start gap-3">
+                <form asp-action="Concluir" asp-route-id="@tarefa.Id" asp-route-filtro="@filtro" method="post">
+                    <button type="submit" class="btn btn-sm @(tarefa.Concluida ? "btn-success" : "btn-outline-secondary")"
+                            title="@(tarefa.Concluida ? "Reabrir" : "Concluir")">✓</button>
+                </form>
+                <div class="flex-grow-1">
+                    <div class="fw-semibold @(tarefa.Concluida ? "text-decoration-line-through text-muted" : "")">@tarefa.Titulo</div>
+                    @if (!string.IsNullOrWhiteSpace(tarefa.Descricao))
+                    {
+                        <div class="small text-muted">@tarefa.Descricao</div>
+                    }
+                    <div class="small mt-1">
+                        @if (tarefa.Prazo.HasValue)
+                        {
+                            <span class="badge @(tarefa.Atrasada(hoje) ? "bg-danger" : "bg-light text-dark border")">
+                                Prazo @tarefa.Prazo.Value.ToString("dd/MM/yyyy")@(tarefa.Atrasada(hoje) ? " · atrasada" : "")
+                            </span>
+                        }
+                        <span class="text-muted ms-1">criada em @tarefa.CriadaEm.ToString("dd/MM/yyyy")</span>
+                    </div>
+                </div>
+                <div class="text-nowrap">
+                    <a asp-action="Editar" asp-route-id="@tarefa.Id" class="btn btn-sm btn-outline-primary">Editar</a>
+                    <a asp-action="Excluir" asp-route-id="@tarefa.Id" class="btn btn-sm btn-outline-danger">Excluir</a>
+                </div>
+            </div>
         }
-    </tbody>
-</table>
-
-<a href="@Url.Action("Criar")" class="btn btn-primary">Nova Tarefa</a>
+    </div>
+}

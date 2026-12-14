@@ -14,87 +14,101 @@ namespace gerenciadorTarefas.Controllers
             _context = context;
         }
 
-        // GET: /Task
-        [HttpGet]
-        public async Task<IActionResult> Index()
+        [HttpGet("")]
+        public async Task<IActionResult> Index(string filtro = "pendentes")
         {
-            var tarefas = await _context.Tarefas.ToListAsync();
+            IQueryable<Tarefas> consulta = _context.Tarefas;
+            consulta = filtro switch
+            {
+                "concluidas" => consulta.Where(t => t.Concluida),
+                "todas" => consulta,
+                _ => consulta.Where(t => !t.Concluida),
+            };
+
+            ViewBag.Filtro = filtro is "concluidas" or "todas" ? filtro : "pendentes";
+            var tarefas = await consulta
+                .OrderBy(t => t.Concluida)
+                .ThenBy(t => t.Prazo == null)
+                .ThenBy(t => t.Prazo)
+                .ThenByDescending(t => t.CriadaEm)
+                .ToListAsync();
             return View(tarefas);
         }
 
-        // GET: /Task/Detalhes/{id}
-        [HttpGet("Detalhes/{id}")]
-        public async Task<IActionResult> Detalhes(int id)
-        {
-            var tarefa = await _context.Tarefas.FirstOrDefaultAsync(t => t.Id == id);
-            return tarefa == null ? NotFound() : View(tarefa);
-        }
-
-        // GET: /Task/Criar
         [HttpGet("Criar")]
-        public IActionResult Criar() => View();
+        public IActionResult Criar() => View(new Tarefas());
 
-        // POST: /Task/Criar
         [HttpPost("Criar")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Criar(Tarefas task)
+        public async Task<IActionResult> Criar([Bind("Titulo,Descricao,Prazo")] Tarefas tarefa)
         {
-            if (!ModelState.IsValid) return View(task);
+            if (!ModelState.IsValid) return View(tarefa);
 
-            _context.Tarefas.Add(task);
+            tarefa.CriadaEm = DateTime.Now;
+            _context.Tarefas.Add(tarefa);
             await _context.SaveChangesAsync();
+            TempData["Mensagem"] = "Tarefa criada.";
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: /Task/Editar/{id}
-        [HttpGet("Editar/{id}")]
+        [HttpGet("Editar/{id:int}")]
         public async Task<IActionResult> Editar(int id)
         {
             var tarefa = await _context.Tarefas.FindAsync(id);
             return tarefa == null ? NotFound() : View(tarefa);
         }
 
-        // POST: /Task/Editar/{id}
-        [HttpPost("Editar/{id}")]
+        [HttpPost("Editar/{id:int}")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Editar(int id, Tarefas task)
+        public async Task<IActionResult> Editar(int id, [Bind("Titulo,Descricao,Prazo,Concluida")] Tarefas dados)
         {
-            if (id != task.Id) return BadRequest();
+            var tarefa = await _context.Tarefas.FindAsync(id);
+            if (tarefa == null) return NotFound();
 
-            if (!ModelState.IsValid) return View(task);
+            if (!ModelState.IsValid)
+            {
+                dados.Id = id;
+                return View(dados);
+            }
 
-            try
-            {
-                _context.Update(task);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!await _context.Tarefas.AnyAsync(e => e.Id == id))
-                    return NotFound();
-                throw;
-            }
+            tarefa.Titulo = dados.Titulo;
+            tarefa.Descricao = dados.Descricao;
+            tarefa.Prazo = dados.Prazo;
+            tarefa.Concluida = dados.Concluida;
+            await _context.SaveChangesAsync();
+            TempData["Mensagem"] = "Tarefa atualizada.";
             return RedirectToAction(nameof(Index));
         }
 
-        // GET: /Task/Excluir/{id}
-        [HttpGet("Excluir/{id}")]
+        [HttpPost("Concluir/{id:int}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Concluir(int id, string filtro = "pendentes")
+        {
+            var tarefa = await _context.Tarefas.FindAsync(id);
+            if (tarefa == null) return NotFound();
+
+            tarefa.Concluida = !tarefa.Concluida;
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Index), new { filtro });
+        }
+
+        [HttpGet("Excluir/{id:int}")]
         public async Task<IActionResult> Excluir(int id)
         {
-            var tarefa = await _context.Tarefas.FirstOrDefaultAsync(t => t.Id == id);
+            var tarefa = await _context.Tarefas.FindAsync(id);
             return tarefa == null ? NotFound() : View(tarefa);
         }
 
-        // POST: /Task/Excluir/{id}
-        [HttpPost("Excluir/{id}")]
+        [HttpPost("Excluir/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ExcluirConfirmacao(int id)
         {
-            var tarefa = await _context.Tarefas.FirstOrDefaultAsync(t => t.Id == id);
+            var tarefa = await _context.Tarefas.FindAsync(id);
             if (tarefa == null) return NotFound();
 
             _context.Tarefas.Remove(tarefa);
             await _context.SaveChangesAsync();
+            TempData["Mensagem"] = "Tarefa excluída.";
             return RedirectToAction(nameof(Index));
         }
     }

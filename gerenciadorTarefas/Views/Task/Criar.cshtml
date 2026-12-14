@@ -1,22 +1,19 @@
 @model gerenciadorTarefas.Models.Tarefas
+@{
+    ViewData["Title"] = "Nova tarefa";
+}
 
-<div class="home-container">
-    <h2 class="mb-4">Criar Tarefa</h2>
-
-    <form method="post" class="form-group" asp-action="Criar">
-        <div class="mb-3">
-            <label for="Titulo" class="form-label">Título</label>
-            <input type="text" id="Titulo" name="Titulo" class="form-control" placeholder="Digite o título da tarefa" required>
-        </div>
-
-        <div class="mb-3">
-            <label for="Descricao" class="form-label">Descrição</label>
-            <textarea id="Descricao" name="Descricao" class="form-control" rows="4" placeholder="Descreva a tarefa" required></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-primary">Criar</button>
-    </form>
-
-
+<div class="card shadow-sm col-lg-8 mx-auto">
+    <div class="card-body">
+        <h2 class="h4 mb-4">Nova tarefa</h2>
+        <form asp-action="Criar" method="post">
+            <partial name="_Formulario" />
+            <button type="submit" class="btn btn-primary">Criar</button>
+            <a asp-action="Index" class="btn btn-link">Cancelar</a>
+        </form>
+    </div>
 </div>
 
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

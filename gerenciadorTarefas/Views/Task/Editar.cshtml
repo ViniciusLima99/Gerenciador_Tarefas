@@ -1,19 +1,23 @@
 @model gerenciadorTarefas.Models.Tarefas
+@{
+    ViewData["Title"] = "Editar tarefa";
+}
 
-<h2>Editar Tarefa</h2>
-
-<form method="post" asp-action="Editar">
-    <input type="hidden" asp-for="Id" />
-
-    <div>
-        <label for="Titulo">Titulo</label>
-        <input type="text" id="Titulo" name="Titulo" asp-for="Titulo" />
+<div class="card shadow-sm col-lg-8 mx-auto">
+    <div class="card-body">
+        <h2 class="h4 mb-4">Editar tarefa</h2>
+        <form asp-action="Editar" asp-route-id="@Model.Id" method="post">
+            <partial name="_Formulario" />
+            <div class="form-check mb-3">
+                <input asp-for="Concluida" class="form-check-input" />
+                <label asp-for="Concluida" class="form-check-label"></label>
+            </div>
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <a asp-action="Index" class="btn btn-link">Cancelar</a>
+        </form>
     </div>
+</div>
 
-    <div>
-        <label for="Descricao">Descrição</label>
-        <textarea id="Descricao" name="Descricao" asp-for="Descricao"></textarea>
-    </div>
-
-    <button type="submit">Salvar</button>
-</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
